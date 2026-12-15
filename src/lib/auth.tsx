@@ -38,6 +38,7 @@ function describeError(error: AuthError): string {
     case 'user_already_exists':
       return 'An account with this email already exists. Sign in instead.';
     case 'over_email_send_rate_limit':
+      return 'We could not send the confirmation email right now: the hourly email limit was reached. Please try again later.';
     case 'over_request_rate_limit':
       return 'Too many attempts. Please wait a minute and try again.';
     case 'weak_password':
