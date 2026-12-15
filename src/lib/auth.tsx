@@ -1,4 +1,4 @@
-import type { Session, User } from '@supabase/supabase-js';
+import type { AuthError, Session, User } from '@supabase/supabase-js';
 import {
   createContext,
   useCallback,
@@ -28,6 +28,25 @@ const AuthContext = createContext<AuthStore | null>(null);
 
 const NOT_CONFIGURED = 'Cloud sync is not set up for this build.';
 
+/** Turns Supabase auth errors into messages that say what to do next. */
+function describeError(error: AuthError): string {
+  switch (error.code) {
+    case 'email_not_confirmed':
+      return 'Your email is not confirmed yet. Open the link in the email we sent you (check spam too), then sign in again.';
+    case 'invalid_credentials':
+      return 'Wrong email or password.';
+    case 'user_already_exists':
+      return 'An account with this email already exists. Sign in instead.';
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit':
+      return 'Too many attempts. Please wait a minute and try again.';
+    case 'weak_password':
+      return 'Please choose a stronger password.';
+    default:
+      return error.message;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
@@ -45,13 +64,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (email: string, password: string): Promise<AuthResult> => {
     if (!supabase) return { error: NOT_CONFIGURED };
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return error ? { error: error.message } : {};
+    return error ? { error: describeError(error) } : {};
   }, []);
 
   const signUp = useCallback(async (email: string, password: string): Promise<AuthResult> => {
     if (!supabase) return { error: NOT_CONFIGURED };
     const { data, error } = await supabase.auth.signUp({ email, password });
-    if (error) return { error: error.message };
+    if (error) return { error: describeError(error) };
     // New Supabase projects confirm email addresses by default: no session until then.
     return data.session ? {} : { needsConfirmation: true };
   }, []);

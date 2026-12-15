@@ -87,7 +87,7 @@ function AuthForm() {
     setBusy(false);
     if (result.error) setError(result.error);
     else if (result.needsConfirmation) {
-      setInfo('Check your inbox and confirm your email, then sign in here.');
+      setInfo('Almost done! We sent a confirmation link to your email (check spam too). Open it, then sign in here.');
       setMode('signIn');
     }
   }
