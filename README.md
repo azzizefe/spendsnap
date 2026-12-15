@@ -1,6 +1,6 @@
 # SpendSnap
 
-A cross-platform expense tracker built with **React Native, Expo and TypeScript**. Log what you spend, snap a photo of the receipt, and see where your money goes. One codebase runs on Android, iOS and the web.
+A cross-platform expense tracker built with **React Native, Expo, TypeScript and Supabase**. Log what you spend, snap a photo of the receipt, and see where your money goes. Sign in to sync your expenses across devices. One codebase runs on Android, iOS and the web.
 
 ![SpendSnap screens: expense list, new expense form, expense detail with receipt, insights](docs/screenshots/showcase.jpg)
 
@@ -17,7 +17,10 @@ A cross-platform expense tracker built with **React Native, Expo and TypeScript*
 - **Monthly total** on the home screen
 - **Insights**: a bar chart of the last 6 months and this month's spending by category, with percentages
 - **Expense detail** with receipt preview and a delete confirmation
-- **Offline first**: everything is stored on the device and kept between launches
+- **Accounts and cloud sync** with Supabase: email sign-up and sign-in, expenses saved to Postgres and shown on every device you sign in on
+- **Secure by default**: Row Level Security means each user can only read and change their own expenses
+- **Offline first**: works without an account, and signed-in users keep an offline copy; pull to refresh
+- **Move to account**: expenses added before signing in can be moved to the account in one tap
 - **Sample data**: one tap on the empty screen loads realistic demo expenses, two of them with receipts
 - Light and dark mode, native tabs on iOS and Android
 
@@ -29,7 +32,8 @@ A cross-platform expense tracker built with **React Native, Expo and TypeScript*
 | Language | TypeScript (strict) |
 | Navigation | Expo Router: native tabs, stack, modal, typed routes |
 | Device APIs | expo-image-picker (camera and library), expo-file-system, expo-image |
-| Storage | AsyncStorage behind a small React context store |
+| Backend | Supabase: Auth (email/password), Postgres with Row Level Security |
+| Storage | AsyncStorage for the session and the offline cache, behind React context stores |
 | Charts | Plain React Native views, no chart library |
 
 ## Run it
@@ -42,6 +46,17 @@ cd spendsnap
 npm install
 npx expo start
 ```
+
+### Cloud sync (optional)
+
+The app runs fully offline without any setup. To turn on accounts and sync:
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In the dashboard, open **SQL Editor**, paste [`supabase/migrations/0001_expenses.sql`](supabase/migrations/0001_expenses.sql) and run it. It creates the `expenses` table and its Row Level Security policies.
+3. Copy `.env.example` to `.env` and fill in the **Project URL** and the **publishable key** (Project Settings → API Keys). Both are safe to ship in an app; never use the secret key here.
+4. Restart `npx expo start`.
+
+New Supabase projects ask users to confirm their email before the first sign-in. For quick testing you can turn this off under **Authentication → Sign In / Providers → Email → Confirm email**.
 
 ### On your phone with Expo Go (easiest)
 
@@ -82,13 +97,18 @@ src/
     (tabs)/index.tsx      expense list + monthly total
     (tabs)/insights.tsx   charts
     add.tsx               new expense form (modal)
+    account.tsx           sign in, sign up, sync status (modal)
     expense/[id].tsx      expense detail
   lib/
-    expense-store.tsx     state + persistence (React context + AsyncStorage)
+    supabase.ts           Supabase client (session in AsyncStorage)
+    auth.tsx              auth state: sign in, sign up, sign out
+    expense-cloud.ts      reads and writes the expenses table
+    expense-store.tsx     expenses state: local or cloud, offline cache, optimistic updates
     receipt.ts            copies receipt photos into app storage (native)
     receipt.web.ts        web version (inline image data)
     categories.ts, format.ts, types.ts, sample-data.ts
   components/             shared UI (expense row, themed text/views)
+supabase/migrations/      database schema and Row Level Security policies
 assets/sample/            demo receipt images
 docs/screenshots/         images used in this README
 ```
