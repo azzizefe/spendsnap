@@ -99,3 +99,7 @@ docs/screenshots/         images used in this README
 npx tsc --noEmit   # type check
 npx expo lint      # lint
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
