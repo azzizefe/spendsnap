@@ -71,6 +71,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) return { error: NOT_CONFIGURED };
     const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) return { error: describeError(error) };
+    // Supabase answers a sign-up for an existing email with a user that has no identities.
+    if (data.user && data.user.identities?.length === 0) {
+      return { error: 'An account with this email already exists. Sign in instead.' };
+    }
     // New Supabase projects confirm email addresses by default: no session until then.
     return data.session ? {} : { needsConfirmation: true };
   }, []);
