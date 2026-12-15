@@ -8,12 +8,15 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing, TopTabInset } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useAuth } from '@/lib/auth';
 import { useExpenses } from '@/lib/expense-store';
 import { formatMoney, monthKey, todayISO } from '@/lib/format';
 import { buildSampleExpenses } from '@/lib/sample-data';
 
 export default function ExpensesScreen() {
-  const { expenses, loaded, addMany } = useExpenses();
+  const { expenses, loaded, addMany, cloud, syncing, syncError, clearSyncError, refresh } =
+    useExpenses();
+  const { configured } = useAuth();
   const colors = useTheme();
   const [loadingSamples, setLoadingSamples] = useState(false);
 
@@ -43,13 +46,43 @@ export default function ExpensesScreen() {
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <ExpenseRow expense={item} />}
           contentContainerStyle={styles.list}
+          refreshing={cloud ? syncing : undefined}
+          onRefresh={cloud ? refresh : undefined}
           ItemSeparatorComponent={() => <View style={{ height: Spacing.two }} />}
           ListHeaderComponent={
             <View style={styles.header}>
-              <ThemedText type="small" themeColor="textSecondary">
-                Spent this month
-              </ThemedText>
-              <ThemedText type="subtitle">{formatMoney(monthTotal)}</ThemedText>
+              <View style={styles.headerRow}>
+                <View style={styles.headerText}>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Spent this month
+                  </ThemedText>
+                  <ThemedText type="subtitle">{formatMoney(monthTotal)}</ThemedText>
+                </View>
+                {configured && (
+                  <Pressable
+                    onPress={() => router.push('/account')}
+                    accessibilityRole="button"
+                    accessibilityLabel={cloud ? 'Account, cloud sync on' : 'Sign in to sync'}
+                    style={({ pressed }) => [
+                      styles.accountButton,
+                      { backgroundColor: colors.backgroundElement },
+                      pressed && styles.pressed,
+                    ]}>
+                    <ThemedText type="small">{cloud ? '☁️ Synced' : '👤 Sign in'}</ThemedText>
+                  </Pressable>
+                )}
+              </View>
+              {syncError && (
+                <Pressable
+                  onPress={clearSyncError}
+                  accessibilityRole="alert"
+                  accessibilityHint="Tap to dismiss"
+                  style={[styles.errorBanner, { backgroundColor: colors.backgroundElement }]}>
+                  <ThemedText type="small" style={{ color: colors.danger }}>
+                    {syncError}
+                  </ThemedText>
+                </Pressable>
+              )}
             </View>
           }
           ListEmptyComponent={
@@ -110,6 +143,14 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.six },
   emptyEmoji: { fontSize: 40, lineHeight: 48 },
   center: { textAlign: 'center' },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headerText: { gap: Spacing.one },
+  accountButton: {
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: Spacing.four,
+  },
+  errorBanner: { marginTop: Spacing.two, padding: Spacing.three, borderRadius: Spacing.two },
   sampleButton: {
     marginTop: Spacing.three,
     paddingHorizontal: Spacing.four,
